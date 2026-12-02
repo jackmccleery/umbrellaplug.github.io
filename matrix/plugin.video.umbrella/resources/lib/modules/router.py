@@ -151,6 +151,9 @@ def router(argv2):
 	elif action == 'tmdbmoviePage':
 		from resources.lib.menus import movies
 		movies.Movies().getTMDb(url, folderName=folderName)
+	elif action == 'recentlyWatched':
+		from resources.lib.menus import recentlywatched
+		recentlywatched.get(limit=params.get('limit'), label_media=params.get('label_media') == 'true', folderName=folderName)
 	elif action == 'combinedSearch':
 		from resources.lib.modules import search
 		search.Search().combined_search()
