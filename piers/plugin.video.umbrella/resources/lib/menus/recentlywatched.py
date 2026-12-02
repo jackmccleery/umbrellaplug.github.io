@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 """
 	Umbrella Add-on
-	Combined "Recently Watched" list from Trakt.
+	Combined "Recently Watched" list from Trakt or MDBList.
 
 	One directory containing movies AND TV shows, newest first, where each TV show
 	appears once (at the time its most recent episode was watched) instead of once
 	per episode. Intended to be used as a single widget.
+
+	Source: follows the "Watch history and indicators" setting (MDBList when that is
+	selected, otherwise Trakt). &source=trakt or &source=mdblist forces one.
 """
 
+import calendar
 from itertools import groupby
 from resources.lib.database import cache
 from resources.lib.modules import control, log_utils, trakt
@@ -18,6 +22,44 @@ HISTORY_URL = 'https://api.trakt.tv/users/me/history?limit=%s&page=%s'
 PAGE_SIZE = 100 # rows per Trakt request
 MAX_PAGES = 10 # safety cap (1000 history rows) so a binge-heavy history can't loop forever
 MAX_ITEMS = 200
+
+
+def _epoch(value):
+	"""ISO-8601 timestamp -> UTC epoch seconds, 0 if unparseable. Used for ordering so
+	timestamps from different providers compare correctly even if formatted differently.
+	(Avoids strptime, which fails in threads on some Kodi builds.)"""
+	try:
+		d, t = str(value).replace(' ', 'T').split('T')[:2]
+		y, mo, dd = (int(x) for x in d.split('-'))
+		h, mi, s = (int(x) for x in t[:8].split(':'))
+		return calendar.timegm((y, mo, dd, h, mi, s, 0, 0, 0))
+	except Exception: return 0
+
+
+def _resolve_source(source):
+	from resources.lib.modules import mdblist
+	source = (source or '').lower()
+	if source in ('trakt', 'mdblist'): return source
+	return 'mdblist' if mdblist.getMDBListIndicatorsInfo() else 'trakt'
+
+
+def _mdblist_entries(limit):
+	"""Same entry shape as _fetch_recent(), but read from Umbrella's local MDBList watch
+	history (kept current by its existing MDBList sync), so no extra API calls are made.
+	Shows are already one row each, carrying their most recent episode's watch time."""
+	from resources.lib.modules import mdblist
+	entries = []
+	for imdb, tmdb, title, year, watched_at in (mdblist.watchedMovies() or []):
+		entries.append({'title': title or '', 'originaltitle': title or '', 'year': year or '',
+			'imdb': imdb or '', 'tmdb': tmdb or '', 'tvdb': '', 'lastplayed': watched_at or '',
+			'next': '', 'mediatype': 'movies'})
+	for show in (mdblist.watchedShows() or []):
+		ids = show.get('ids') or {}
+		entries.append({'imdb': str(ids.get('imdb') or ''), 'tmdb': str(ids.get('tmdb') or ''),
+			'tvdb': str(ids.get('tvdb') or ''), 'lastplayed': show.get('last_watched_at') or '',
+			'next': '', 'mediatype': 'tvshows'}) # title/art are filled in by TVshows.worker()
+	entries.sort(key=lambda e: _epoch(e['lastplayed']), reverse=True)
+	return entries[:limit]
 
 
 def _entry_from_row(row):
@@ -84,7 +126,7 @@ def _recent_entries(limit):
 	return cache.get(_fetch_recent, hours, limit)
 
 
-def get(limit=None, label_media=False, folderName=''):
+def get(limit=None, label_media=False, folderName='', source=None):
 	from sys import argv
 	from resources.lib.menus.movies import Movies
 	from resources.lib.menus.tvshows import TVshows
@@ -93,11 +135,17 @@ def get(limit=None, label_media=False, folderName=''):
 		try: limit = max(1, min(int(limit), MAX_ITEMS))
 		except (TypeError, ValueError): limit = max(1, min(int(getSetting('page.item.limit') or 20), MAX_ITEMS))
 		tagged = []
-		if not trakt.getTraktCredentialsInfo():
-			control.hide()
-			control.notification(message='Trakt authorization required')
+		source = _resolve_source(source)
+		if source == 'mdblist':
+			from resources.lib.modules import mdblist
+			authorized, provider = mdblist.getMDBListCredentialsInfo(), 'MDBList'
 		else:
-			entries = _recent_entries(limit) or []
+			authorized, provider = trakt.getTraktCredentialsInfo(), 'Trakt'
+		if not authorized:
+			control.hide()
+			control.notification(message='%s authorization required' % provider)
+		else:
+			entries = (_mdblist_entries(limit) if source == 'mdblist' else _recent_entries(limit)) or []
 			movie_menu, tv_menu = Movies(), TVshows()
 			# worker() fills in TMDb metadata/art (mostly from the metacache) and drops items it can't resolve.
 			movie_menu.list = [dict(e) for e in entries if e['mediatype'] == 'movies']
@@ -106,8 +154,8 @@ def get(limit=None, label_media=False, folderName=''):
 			tv_menu.worker()
 			# Tag each item with its kind rather than trusting a 'mediatype' value that metadata may overwrite.
 			tagged = [('movies', i) for i in (movie_menu.list or [])] + [('tvshows', i) for i in (tv_menu.list or [])]
-			# ISO-8601 UTC timestamps sort correctly as strings; stable sort keeps ties in Trakt order.
-			tagged.sort(key=lambda t: t[1].get('lastplayed') or '', reverse=True)
+			# Order by real time (not string order); stable sort keeps ties in provider order.
+			tagged.sort(key=lambda t: _epoch(t[1].get('lastplayed')), reverse=True)
 			# The directory builders append in the order given and each call is one "batch", so feed
 			# them consecutive same-type runs to keep movies and shows interleaved by watch time.
 			for kind, group in groupby(tagged, key=lambda t: t[0]):
