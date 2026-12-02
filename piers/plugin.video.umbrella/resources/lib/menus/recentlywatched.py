@@ -59,7 +59,48 @@ def _mdblist_entries(limit):
 			'tvdb': str(ids.get('tvdb') or ''), 'lastplayed': show.get('last_watched_at') or '',
 			'next': '', 'mediatype': 'tvshows'}) # title/art are filled in by TVshows.worker()
 	entries.sort(key=lambda e: _epoch(e['lastplayed']), reverse=True)
-	return entries[:limit]
+	return _collapse_duplicates(entries)[:limit]
+
+
+_ID_FIELDS = ('imdb', 'tmdb', 'tvdb')
+_BLANK_IDS = ('', '0', 'None', None)
+
+
+def _collapse_duplicates(entries):
+	"""Merge entries that are the same movie/show. `entries` must be newest first.
+	MDBList's local history can hold one show as several rows: episodes synced from MDBList
+	carry the show's TMDb id, but episodes marked watched inside Kodi are stored without
+	it, and the shows query groups by TMDb-then-IMDb, so the show comes back once per
+	variant. Two entries of the same kind are the same title if they share ANY real id;
+	the newest keeps its position and borrows any ids it lacks."""
+	kept, index = [], {}
+	for entry in entries:
+		kind = entry.get('mediatype')
+		keys = [(kind, f, entry[f]) for f in _ID_FIELDS if entry.get(f) not in _BLANK_IDS]
+		match = next((index[k] for k in keys if k in index), None)
+		if match is None:
+			match = entry
+			kept.append(entry)
+		else:
+			for f in _ID_FIELDS:
+				if match.get(f) in _BLANK_IDS and entry.get(f) not in _BLANK_IDS: match[f] = entry[f]
+		for f in _ID_FIELDS:
+			if match.get(f) not in _BLANK_IDS: index[(kind, f, match[f])] = match
+	return kept
+
+
+def _unique_after_lookup(tagged):
+	"""Last line of defence, run after the workers have resolved every item's TMDb id:
+	two entries that only turned out to be the same title once their ids were looked up
+	(e.g. one stored with just an IMDb id, the other with just a TMDb id) collapse here.
+	`tagged` is newest first, so the newest occurrence wins."""
+	seen, unique = set(), []
+	for kind, item in tagged:
+		key = (kind, str(item.get('tmdb') or item.get('imdb') or item.get('title') or ''))
+		if key in seen: continue
+		seen.add(key)
+		unique.append((kind, item))
+	return unique
 
 
 def _entry_from_row(row):
@@ -145,7 +186,9 @@ def get(limit=None, label_media=False, folderName='', source=None):
 			control.hide()
 			control.notification(message='%s authorization required' % provider)
 		else:
-			entries = (_mdblist_entries(limit) if source == 'mdblist' else _recent_entries(limit)) or []
+			# MDBList is read locally (cheap), so over-fetch a little: whatever duplicates get collapsed
+			# below shouldn't leave the list shorter than asked for. Trimmed back to `limit` afterwards.
+			entries = (_mdblist_entries(limit + max(5, limit // 4)) if source == 'mdblist' else _recent_entries(limit)) or []
 			movie_menu, tv_menu = Movies(), TVshows()
 			# worker() fills in TMDb metadata/art (mostly from the metacache) and drops items it can't resolve.
 			movie_menu.list = [dict(e) for e in entries if e['mediatype'] == 'movies']
@@ -156,6 +199,7 @@ def get(limit=None, label_media=False, folderName='', source=None):
 			tagged = [('movies', i) for i in (movie_menu.list or [])] + [('tvshows', i) for i in (tv_menu.list or [])]
 			# Order by real time (not string order); stable sort keeps ties in provider order.
 			tagged.sort(key=lambda t: _epoch(t[1].get('lastplayed')), reverse=True)
+			tagged = _unique_after_lookup(tagged)[:limit]
 			# The directory builders append in the order given and each call is one "batch", so feed
 			# them consecutive same-type runs to keep movies and shows interleaved by watch time.
 			for kind, group in groupby(tagged, key=lambda t: t[0]):
