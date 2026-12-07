@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<addons><addon id="plugin.video.umbrella" name="Umbrella" provider-name="Umbrella" version="6.8.02">
+<addons><addon id="plugin.video.umbrella" name="Umbrella" provider-name="Umbrella" version="6.8.04">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0" />
 		<import addon="script.module.requests" />
@@ -70,7 +70,7 @@
 					!String.IsEmpty(Window(home).Property(context.umbrella.mdblistManager)) +
 					String.StartsWith(ListItem.path,plugin://plugin.video.umbrella/) +
 					String.IsEqual(ListItem.Property(isUmbrella_widget),true) +
-					[String.IsEqual(ListItem.dbtype,tvshow) | String.IsEqual(ListItem.dbtype,movie)]
+					[String.IsEqual(ListItem.dbtype,episode) | String.IsEqual(ListItem.dbtype,tvshow) | String.IsEqual(ListItem.dbtype,season) | String.IsEqual(ListItem.dbtype,movie)]
 				</visible>
 			</item>
 			<item library="resources\lib\context\simklManager.py">
@@ -271,10 +271,8 @@
 			<screenshot>resources/screenshots/screenshot003.jpg</screenshot>
 		</assets>
 		<news>
-[B]Update - v6.8.02 - Nov 16th, 2026[/B]
---[Fix] Resume points work again when an episode or movie is started from a skin widget, an info screen Play button or a skin helper. Umbrella was treating these launches as "Start from beginning". Applies to Trakt, Simkl, MDBList and the other resume sources.
---[Fix] MDBList now keeps only the most recent resume point for each episode or movie.
---[Fix] Episode lists should no longer duplicate after finishing an episode or show, which happened most often with Simkl. Home-screen widget refreshes now wait until Kodi has finished reloading the list after playback.
+[B]Update - v6.8.04 - Dec 5th, 2026[/B]
+--[Fix] AllDebrid playback works again. AllDebrid now gives download links without a file name, and Umbrella rejected every one of them, so it went through all the sources without playing any. Links like these are now accepted from any debrid service, while links to archives and other non-video files are still skipped.
 </news>
 	</extension>
 

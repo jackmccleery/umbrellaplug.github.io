@@ -18,8 +18,9 @@ from resources.lib.modules import debrid
 from resources.lib.modules import log_utils
 from resources.lib.modules import string_tools
 from resources.lib.modules import source_preferences
-from resources.lib.modules.playback_metadata import normalize as normalize_playback_meta
+from resources.lib.modules.playback_metadata import normalize as normalize_playback_meta, loads_meta
 from resources.lib.modules.source_utils import supported_video_extensions, getFileType, aliases_check
+from resources.lib.modules.playable_url import playable_url
 from resources.lib.cloud_scrapers import cloudSources
 from resources.lib.internal_scrapers import internalSources
 
@@ -147,7 +148,7 @@ class Sources:
 			url = None
 			
 			self.mediatype = 'movie' if tvshowtitle is None else 'episode'
-			try: meta = jsloads(unquote(meta.replace('%22', '\\"')))
+			try: meta = loads_meta(meta)
 			except: pass
 			self.meta = meta
 			if meta == None:
@@ -537,7 +538,7 @@ class Sources:
 						control.sleep(200)
 					if not self.url: continue
 					# if not any(x in self.url.lower() for x in video_extensions):
-					if not any(x in self.url.lower() for x in video_extensions) and 'plex.direct:' not in self.url and 'torbox' not in self.url and 'tb-cdn' not in self.url and 'plugin://plugin.video.composite_for_plex' not in self.url:
+					if not playable_url(self.url, video_extensions):
 						log_utils.log('Playback not supported for (playItem()): %s' % self.url, level=log_utils.LOGWARNING)
 						continue
 					if homeWindow.getProperty('umbrella.window_keep_alive') != 'true':
@@ -900,7 +901,7 @@ class Sources:
 								log_utils.log('preResolve failed for : next_sources[i]=%s' % str(next_sources[i]), level=log_utils.LOGWARNING)
 							continue
 						# if not any(x in url.lower() for x in video_extensions):
-						if not any(x in self.url.lower() for x in video_extensions) and 'plex.direct:' not in self.url and 'torbox' not in self.url and 'tb-cdn' not in self.url and 'plugin://plugin.video.composite_for_plex' not in self.url:
+						if not playable_url(self.url, video_extensions):
 							if self.debuglog:
 								log_utils.log('preResolve Playback not supported for (sourcesAutoPlay()): %s' % url, level=log_utils.LOGWARNING)
 							continue
@@ -1516,7 +1517,7 @@ class Sources:
 					if control.monitor.abortRequested(): return sysexit()
 					url = self.sourcesResolve(items[i])
 					# if not any(x in url.lower() for x in video_extensions):
-					if not any(x in self.url.lower() for x in video_extensions) and 'plex.direct:' not in self.url and 'torbox' not in self.url and 'tb-cdn' not in self.url and 'plugin://plugin.video.composite_for_plex' not in self.url:
+					if not playable_url(self.url, video_extensions):
 						log_utils.log('Playback not supported for (sourcesAutoPlay()): %s' % url, level=log_utils.LOGWARNING)
 						continue
 					if url:
@@ -1540,7 +1541,7 @@ class Sources:
 				try:
 					meta = homeWindow.getProperty(self.metaProperty) # need for CM "download" action
 					if meta:
-						meta = jsloads(unquote(meta.replace('%22', '\\"')))
+						meta = loads_meta(meta)
 						season, episode, title = meta.get('season'), meta.get('episode'), meta.get('title')
 					else:
 						season = homeWindow.getProperty(self.seasonProperty)
@@ -1663,7 +1664,7 @@ class Sources:
 					torrent_id = chosen_result.get('link').split(',')[0]
 					debrid_function().delete_torrent(torrent_id)
 			from resources.lib.modules import player
-			meta = jsloads(unquote(homeWindow.getProperty(self.metaProperty).replace('%22', '\\"'))) # needed for CM "showDebridPack" action
+			meta = loads_meta(homeWindow.getProperty(self.metaProperty)) # needed for CM "showDebridPack" action
 			title = meta['tvshowtitle']
 			year = meta['year'] if 'year' in meta else None
 			season = meta['season'] if 'season' in meta else None
@@ -1714,7 +1715,7 @@ class Sources:
 			else: resolved_url = torbox.unrestrict_link(file_key)
 			if not resolved_url: raise ValueError('TorBox did not return a playback URL')
 			meta_value = homeWindow.getProperty(self.metaProperty)
-			meta = jsloads(unquote(meta_value.replace('%22', '\\"'))) if meta_value else {}
+			meta = loads_meta(meta_value) if meta_value else {}
 			if not meta: raise ValueError('Selected episode metadata is unavailable')
 			if control.condVisibility('Window.IsActive(source_results.xml)'):
 				control.closeAll()
