@@ -556,6 +556,12 @@ def router(argv2):
 	elif action == 'punchplay_shows_progress':
 		from resources.lib.menus import tvshows
 		tvshows.TVshows().punchplay_progress(url, folderName=folderName)
+	elif action == 'mdbRecommendedMovies':
+		from resources.lib.menus import mdbrecommended
+		mdbrecommended.get('movies', section=params.get('section'), limit=params.get('limit'), folderName=folderName)
+	elif action == 'mdbRecommendedTV':
+		from resources.lib.menus import mdbrecommended
+		mdbrecommended.get('shows', section=params.get('section'), limit=params.get('limit'), folderName=folderName)
 	elif action == 'mdbOfficialListTV':
 		from resources.lib.menus import tvshows
 		tvshows.TVshows().getMDBOfficialLists(folderName=folderName)

@@ -67,6 +67,7 @@ _MOVIES_DEFAULTS = [
 	('mv_collections',         '32000', 'collections_Navigator',                              'boxsets.png',     'boxsets.png',       1, 1, 1, 29, 0, None,             0, None),
 	('mv_mdb_top_lists',       '40084', 'mdbTopListMovies',                                   'mdblist.png',     'movies.png',        1, 1, 1, 30, 0, 'mdblist_token',  0, None),
 	('mv_mdb_official',        '40711', 'mdbOfficialListMovies',                              'mdblist.png',     'movies.png',        1, 1, 1, 31, 0, 'mdblist_token',  0, None),
+	('mv_mdb_rising',          'MDBList Rising Fast',        'mdbRecommendedMovies&section=rising',           'mdblist.png',     'movies.png',        1, 1, 1, 39, 0, 'mdblist_token',  0, None),
 	('mv_trakt_pop_lists',     '32417', 'movies_PublicLists&url=trakt_popularLists',          'trakt.png',       'movies.png',        1, 1, 1, 32, 0, None,             0, None),
 	('mv_trakt_trend_lists',   '32418', 'movies_PublicLists&url=trakt_trendingLists',         'trakt.png',       'movies.png',        1, 1, 1, 33, 0, None,             0, None),
 	('mv_trakt_search_lists',  '32419', 'movies_SearchLists&media_type=movies',               'trakt.png',       'movies.png',        0, 1, 1, 34, 0, None,             0, None),
@@ -107,6 +108,7 @@ _TVSHOWS_DEFAULTS = [
 	('tv_calendar',           '32450', 'calendars',                               'tvmaze.png',  'calendar.png',     1, 1, 1, 21, 0, None,              0, '32027'),
 	('tv_mdb_top_lists',      '40084', 'mdbTopListTV',                            'mdblist.png', 'tvshows.png',      1, 1, 1, 22, 0, 'mdblist_token',   0, None),
 	('tv_mdb_official',       '40711', 'mdbOfficialListTV',                       'mdblist.png', 'tvshows.png',      1, 1, 1, 23, 0, 'mdblist_token',   0, None),
+	('tv_mdb_rising',         'MDBList Rising Fast',      'mdbRecommendedTV&section=rising',  'mdblist.png', 'tvshows.png',      1, 1, 1, 31, 0, 'mdblist_token',   0, None),
 	('tv_trakt_pop_lists',    '32417', 'tv_PublicLists&url=trakt_popularLists',   'trakt.png',   'tvshows.png',      1, 1, 1, 24, 0, None,              0, None),
 	('tv_trakt_trend_lists',  '32418', 'tv_PublicLists&url=trakt_trendingLists',  'trakt.png',   'tvshows.png',      1, 1, 1, 25, 0, None,              0, None),
 	('tv_trakt_search_lists', '32419', 'tv_SearchLists&media_type=shows',         'trakt.png',   'tvshows.png',      0, 1, 1, 26, 0, None,              0, None),
@@ -378,7 +380,7 @@ _defaults_version_file = control.joinPath(control.dataPath, 'menu_defaults.v')
 # regardless of addon version (e.g. to fix a migration bug) — the on-disk marker below
 # is keyed on addonVersion+this, not addonVersion alone, so incrementing it forces one
 # more sync pass even for users already marked up to date on the current addon version.
-_MENU_SCHEMA_REVISION = '22'
+_MENU_SCHEMA_REVISION = '23'
 
 
 def _read_synced_version():
@@ -624,6 +626,8 @@ def _sync_defaults(dbcon):
 		('mymovies_mdblist',  'mymv_mdb_collection',  '40706',  'mdbUserCollectionMovies',           'mdblist.png', 'mdblist.png', 1, 1, 1, 100, 0, 'mdblist_token',           0, None),
 		('mytvshows_mdblist', 'mytv_mdb_collection',  '40706',  'mdbUserCollectionTVShows',          'mdblist.png', 'mdblist.png', 1, 1, 1, 100, 0, 'mdblist_token',           0, None),
 		('movies',    'mv_mdb_official',      '40711',  'mdbOfficialListMovies',             'mdblist.png', 'mdblist.png', 1, 1, 1, 99, 0, 'mdblist_token',           0, None),
+		('movies',    'mv_mdb_rising',        'MDBList Rising Fast', 'mdbRecommendedMovies&section=rising', 'mdblist.png', 'movies.png', 1, 1, 1, 39, 0, 'mdblist_token',           0, None),
+		('tvshows',   'tv_mdb_rising',        'MDBList Rising Fast', 'mdbRecommendedTV&section=rising',     'mdblist.png', 'tvshows.png', 1, 1, 1, 31, 0, 'mdblist_token',           0, None),
 		('tvshows',   'tv_mdb_official',      '40711',  'mdbOfficialListTV',                 'mdblist.png', 'mdblist.png', 1, 1, 1, 99, 0, 'mdblist_token',           0, None),
 		('mytvshows_mdblist', 'mytv_mdb_watched',     '40715',  'mdblist_shows_watched&url=mdblistwatchedtv', 'mdblist.png', 'mdblist.png', 1, 1, 1, 101, 0, 'mdblist_with_indicators', 1, '40433'),
 		('mymovies_mdblist',  'mymv_mdb_watched',     '40716',  'mdblist_movies_watched&url=mdblistwatchedmv', 'mdblist.png', 'mdblist.png', 1, 1, 1, 101, 0, 'mdblist_with_indicators', 1, None),
