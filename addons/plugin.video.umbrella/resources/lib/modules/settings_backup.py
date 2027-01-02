@@ -188,6 +188,7 @@ imdb.Showyear.check
 sources.useTitleSubs
 progress.dialog
 sources.dialog.fanartBG
+sources.dialog.showPlot
 scrapers.timeout
 scraper.dialog.color
 terminate.onCloud.sources

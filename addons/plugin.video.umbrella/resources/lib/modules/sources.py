@@ -509,7 +509,7 @@ class Sources:
 							label = '[COLOR %s]%s[CR]%02d - %s[CR]%s[/COLOR]' % (self.highlight_color, src_provider.upper(), resolve_index, resolve_items[i]['name'], str(round(resolve_items[i]['size'], 2)) + ' GB') # using "[CR]" has some weird delay with progressDialog.update() at times
 					elif getSetting('progress.dialog') == '2':
 						resolveInfo = resolve_items[i]['info'].replace('/',' ')
-						if meta.get('plot'):
+						if meta.get('plot') and getSetting('sources.dialog.showPlot') != 'false':
 							plotLabel = '[COLOR %s]%s[/COLOR][CR][CR]' %  (getSetting('sources.highlight.color'),meta.get('plot'))
 						else:
 							plotLabel = ''
@@ -1501,7 +1501,7 @@ class Sources:
 				src_provider = items[i]['debrid'] if items[i].get('debrid') else ('%s - %s' % (items[i]['source'], items[i]['provider']))
 				if getSetting('progress.dialog') == '2':
 					resolveInfo = items[i]['info'].replace('/',' ')
-					if self.meta.get('plot'):
+					if self.meta.get('plot') and getSetting('sources.dialog.showPlot') != 'false':
 						plotLabel = '[COLOR %s]%s[/COLOR][CR][CR]' % (getSetting('sources.highlight.color'), self.meta.get('plot'))
 					else:
 						plotLabel = ''

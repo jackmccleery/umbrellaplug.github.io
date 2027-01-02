@@ -2370,6 +2370,16 @@
 					</dependencies>
 					<control type="toggle"/>
 				</setting>
+				<setting id="sources.dialog.showPlot" type="boolean" label="40872" help="">
+					<level>0</level>
+					<default>true</default>
+					<dependencies>
+						<dependency type="visible">
+							<condition operator="is" setting="progress.dialog">2</condition>
+						</dependency>
+					</dependencies>
+					<control type="toggle"/>
+				</setting>
 				<setting id="scrapers.timeout" type="integer" label="32312" help="">
 					<level>0</level>
 					<default>60</default>
